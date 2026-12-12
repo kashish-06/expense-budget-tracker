@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense & Budget Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>Expense &amp; Budget Tracker</h1>
+      <button id="export-btn" class="btn-secondary" type="button">Export CSV</button>
+    </header>
+
+    <!-- KPI Summary Cards -->
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <span class="kpi-label">Remaining Balance</span>
+        <h2 id="total-balance" class="kpi-value">₹0.00</h2>
+      </div>
+      <div class="card kpi-card income">
+        <span class="kpi-label">Total Income</span>
+        <h2 id="total-income" class="kpi-value">₹0.00</h2>
+      </div>
+      <div class="card kpi-card expense">
+        <span class="kpi-label">Total Expenses</span>
+        <h2 id="total-expense" class="kpi-value">₹0.00</h2>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Entry Form + Chart -->
+    <section class="main-grid">
+      <div class="card">
+        <h3>Add Transaction</h3>
+        <form id="transaction-form" class="form-stack">
+          <div class="form-row">
+            <label>
+              Type
+              <select id="type" required>
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </label>
+            <label>
+              Amount (₹)
+              <input type="number" id="amount" placeholder="0.00" step="0.01" min="0.01" required />
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Category
+              <select id="category" required>
+                <option value="Food">Food</option>
+                <option value="Health & Physio">Health &amp; Physio</option>
+                <option value="Bills">Bills</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Salary / Freelance">Salary / Freelance</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+            <label>
+              Date
+              <input type="date" id="date" required />
+            </label>
+          </div>
+
+          <label>
+            Note
+            <input type="text" id="note" placeholder="e.g., Physio session, groceries..." />
+          </label>
+
+          <button type="submit" class="btn-primary">Add Entry</button>
+        </form>
+      </div>
+
+      <div class="card chart-card">
+        <h3>Spending Breakdown</h3>
+        <div class="chart-wrapper">
+          <canvas id="expense-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transaction History -->
+    <section class="card">
+      <div class="table-header">
+        <h3>Recent Transactions</h3>
+        <select id="filter-category" aria-label="Filter by category">
+          <option value="All">All Categories</option>
+          <option value="Food">Food</option>
+          <option value="Health & Physio">Health &amp; Physio</option>
+          <option value="Bills">Bills</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Salary / Freelance">Salary / Freelance</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Note</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="transaction-list">
+            <!-- Rows added dynamically via app.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</body>
+</html>
