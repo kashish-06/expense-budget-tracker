@@ -10,7 +10,10 @@
   <div class="container">
     <header class="header">
       <h1>Expense &amp; Budget Tracker</h1>
-      <button id="export-btn" class="btn-secondary" type="button">Export CSV</button>
+      <div class="header-actions">
+        <button id="export-btn" class="btn-secondary" type="button">Export CSV</button>
+        <button id="export-xlsx-btn" class="btn-secondary" type="button">Export XLSX</button>
+      </div>
     </header>
 
     <!-- KPI Summary Cards -->
@@ -26,6 +29,22 @@
       <div class="card kpi-card expense">
         <span class="kpi-label">Total Expenses</span>
         <h2 id="total-expense" class="kpi-value">₹0.00</h2>
+      </div>
+    </section>
+
+    <!-- Data Insights Strip -->
+    <section class="card insights-bar">
+      <div class="insight-item">
+        <span class="insight-label">Top Expense Category</span>
+        <strong id="top-category" class="insight-value">-</strong>
+      </div>
+      <div class="insight-item">
+        <span class="insight-label">Avg. Expense</span>
+        <strong id="avg-expense" class="insight-value">₹0.00</strong>
+      </div>
+      <div class="insight-item">
+        <span class="insight-label">Total Entries</span>
+        <strong id="entry-count" class="insight-value">0</strong>
       </div>
     </section>
 
@@ -77,7 +96,7 @@
 
       <div class="card chart-card">
         <h3>Spending Breakdown</h3>
-        <div class="chart-wrapper">
+        <div id="chart-container" class="chart-wrapper">
           <canvas id="expense-chart"></canvas>
         </div>
       </div>
@@ -118,7 +137,8 @@
     </section>
   </div>
 
-  <script src="app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

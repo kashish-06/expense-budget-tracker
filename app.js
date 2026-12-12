@@ -9,10 +9,16 @@ const noteInput = document.getElementById("note");
 const filterSelect = document.getElementById("filter-category");
 const listBody = document.getElementById("transaction-list");
 const exportBtn = document.getElementById("export-btn");
+const exportXlsxBtn = document.getElementById("export-xlsx-btn");
+const chartContainer = document.getElementById("chart-container");
 
 const balanceEl = document.getElementById("total-balance");
 const incomeEl = document.getElementById("total-income");
 const expenseEl = document.getElementById("total-expense");
+
+const topCategoryEl = document.getElementById("top-category");
+const avgExpenseEl = document.getElementById("avg-expense");
+const entryCountEl = document.getElementById("entry-count");
 
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 let chartInstance = null;
@@ -30,6 +36,7 @@ function formatINR(num) {
 function saveAndRender() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
   updateKPIs();
+  updateInsights();
   renderTable();
   renderChart();
 }
@@ -48,6 +55,28 @@ function updateKPIs() {
   balanceEl.textContent = formatINR(balance);
   incomeEl.textContent = formatINR(income);
   expenseEl.textContent = formatINR(expense);
+}
+
+function updateInsights() {
+  entryCountEl.textContent = transactions.length.toString();
+
+  const expenses = transactions.filter((t) => t.type === "expense");
+  if (expenses.length === 0) {
+    topCategoryEl.textContent = "-";
+    avgExpenseEl.textContent = formatINR(0);
+    return;
+  }
+
+  const totalExp = expenses.reduce((sum, t) => sum + t.amount, 0);
+  avgExpenseEl.textContent = formatINR(totalExp / expenses.length);
+
+  const totalsByCat = {};
+  expenses.forEach((t) => {
+    totalsByCat[t.category] = (totalsByCat[t.category] || 0) + t.amount;
+  });
+
+  const topCat = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1])[0][0];
+  topCategoryEl.textContent = topCat;
 }
 
 function renderTable() {
@@ -78,9 +107,34 @@ function renderTable() {
   });
 }
 
-function renderChart() {
-  if (typeof Chart === "undefined") return;
+function renderFallbackBreakdown(labels, values) {
+  const total = values.reduce((sum, v) => sum + v, 0);
+  if (total === 0) {
+    chartContainer.innerHTML = `<p style="color:#64748b;font-size:0.9rem;">No expenses logged yet.</p>`;
+    return;
+  }
 
+  const itemsHtml = labels
+    .map((label, i) => {
+      const amt = values[i];
+      const pct = ((amt / total) * 100).toFixed(1);
+      return `
+        <div style="width:100%;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:600;margin-bottom:4px;">
+            <span>${label}</span>
+            <span>${formatINR(amt)} (${pct}%)</span>
+          </div>
+          <div style="width:100%;height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+            <div style="width:${pct}%;height:100%;background:#2563eb;"></div>
+          </div>
+        </div>`;
+    })
+    .join("");
+
+  chartContainer.innerHTML = `<div style="width:100%;">${itemsHtml}</div>`;
+}
+
+function renderChart() {
   const expenseByCategory = {};
   transactions
     .filter((t) => t.type === "expense")
@@ -90,6 +144,15 @@ function renderChart() {
 
   const labels = Object.keys(expenseByCategory);
   const values = Object.values(expenseByCategory);
+
+  if (typeof Chart === "undefined") {
+    renderFallbackBreakdown(labels, values);
+    return;
+  }
+
+  if (!document.getElementById("expense-chart")) {
+    chartContainer.innerHTML = `<canvas id="expense-chart"></canvas>`;
+  }
 
   const ctx = document.getElementById("expense-chart").getContext("2d");
   if (chartInstance) {
@@ -151,6 +214,31 @@ function exportToCSV() {
   document.body.removeChild(link);
 }
 
+function exportToXLSX() {
+  if (transactions.length === 0) {
+    alert("Add at least one transaction before exporting.");
+    return;
+  }
+
+  if (typeof XLSX === "undefined") {
+    alert("Excel exporter library did not load. Check your connection and try again.");
+    return;
+  }
+
+  const sheetData = transactions.map((t) => ({
+    Date: t.date,
+    Type: t.type === "income" ? "Income" : "Expense",
+    Category: t.category,
+    Note: t.note || "",
+    "Amount (INR)": t.amount
+  }));
+
+  const worksheet = XLSX.utils.json_to_sheet(sheetData);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Transactions");
+  XLSX.writeFile(workbook, "expenses_report.xlsx");
+}
+
 // Move field-by-field on Enter instead of submitting early
 amountInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
@@ -206,5 +294,6 @@ listBody.addEventListener("click", (e) => {
 
 filterSelect.addEventListener("change", renderTable);
 exportBtn.addEventListener("click", exportToCSV);
+exportXlsxBtn.addEventListener("click", exportToXLSX);
 
 saveAndRender();
