@@ -1,4 +1,5 @@
 const STORAGE_KEY = "expense_budget_tracker_v1";
+const BUDGET_KEY = "expense_budget_limit_v1";
 
 const form = document.getElementById("transaction-form");
 const typeInput = document.getElementById("type");
@@ -20,8 +21,18 @@ const topCategoryEl = document.getElementById("top-category");
 const avgExpenseEl = document.getElementById("avg-expense");
 const entryCountEl = document.getElementById("entry-count");
 
+const budgetInput = document.getElementById("budget-input");
+const saveBudgetBtn = document.getElementById("save-budget-btn");
+const budgetStatusEl = document.getElementById("budget-status");
+const budgetBarEl = document.getElementById("budget-bar");
+
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+let monthlyBudget = parseFloat(localStorage.getItem(BUDGET_KEY)) || 0;
 let chartInstance = null;
+
+if (monthlyBudget > 0) {
+  budgetInput.value = monthlyBudget;
+}
 
 // Default date field to today
 dateInput.valueAsDate = new Date();
@@ -37,6 +48,7 @@ function saveAndRender() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
   updateKPIs();
   updateInsights();
+  updateBudgetBar();
   renderTable();
   renderChart();
 }
@@ -77,6 +89,35 @@ function updateInsights() {
 
   const topCat = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1])[0][0];
   topCategoryEl.textContent = topCat;
+}
+
+function updateBudgetBar() {
+  const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+  const monthExpense = transactions
+    .filter((t) => t.type === "expense" && t.date && t.date.startsWith(currentMonth))
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  if (monthlyBudget <= 0) {
+    budgetStatusEl.textContent = `Spent this month: ${formatINR(monthExpense)} (no budget limit set).`;
+    budgetBarEl.style.width = "0%";
+    budgetBarEl.style.backgroundColor = "#16a34a";
+    return;
+  }
+
+  const pct = (monthExpense / monthlyBudget) * 100;
+  const clampedWidth = Math.min(pct, 100);
+  budgetBarEl.style.width = `${clampedWidth.toFixed(1)}%`;
+
+  if (pct >= 100) {
+    budgetBarEl.style.backgroundColor = "#dc2626";
+    budgetStatusEl.textContent = `Over budget: ${formatINR(monthExpense)} of ${formatINR(monthlyBudget)} (${pct.toFixed(0)}%)`;
+  } else if (pct >= 75) {
+    budgetBarEl.style.backgroundColor = "#d97706";
+    budgetStatusEl.textContent = `Approaching limit: ${formatINR(monthExpense)} of ${formatINR(monthlyBudget)} (${pct.toFixed(0)}%)`;
+  } else {
+    budgetBarEl.style.backgroundColor = "#16a34a";
+    budgetStatusEl.textContent = `Used ${formatINR(monthExpense)} of ${formatINR(monthlyBudget)} (${pct.toFixed(0)}%)`;
+  }
 }
 
 function renderTable() {
@@ -238,6 +279,21 @@ function exportToXLSX() {
   XLSX.utils.book_append_sheet(workbook, worksheet, "Transactions");
   XLSX.writeFile(workbook, "expenses_report.xlsx");
 }
+
+function saveBudgetLimit() {
+  const val = parseFloat(budgetInput.value);
+  monthlyBudget = !isNaN(val) && val > 0 ? val : 0;
+  localStorage.setItem(BUDGET_KEY, monthlyBudget.toString());
+  updateBudgetBar();
+}
+
+saveBudgetBtn.addEventListener("click", saveBudgetLimit);
+budgetInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    saveBudgetLimit();
+  }
+});
 
 // Move field-by-field on Enter instead of submitting early
 amountInput.addEventListener("keydown", (e) => {

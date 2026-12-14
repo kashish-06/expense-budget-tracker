@@ -48,6 +48,23 @@
       </div>
     </section>
 
+    <!-- Monthly Budget Tracker -->
+    <section class="card budget-card">
+      <div class="budget-header">
+        <div>
+          <h3>Monthly Expense Budget</h3>
+          <p id="budget-status" class="budget-subtext">Set a monthly spending limit to track usage.</p>
+        </div>
+        <div class="budget-controls">
+          <input type="number" id="budget-input" placeholder="Budget (₹)" min="0" step="100" />
+          <button type="button" id="save-budget-btn" class="btn-secondary">Set Limit</button>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div id="budget-bar" class="progress-fill"></div>
+      </div>
+    </section>
+
     <!-- Main Workspace: Entry Form + Chart -->
     <section class="main-grid">
       <div class="card">
